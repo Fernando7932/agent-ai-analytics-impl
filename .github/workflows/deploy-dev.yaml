@@ -1,0 +1,54 @@
+name: Deploy AIDA to DEV
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to DEV environment
+    runs-on: ubuntu-latest
+
+    environment:
+      name: dev
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Verify deployment information
+        run: |
+          echo "Deploying API Service to DEV environment"
+          echo "PROJECT_ID: ${{ vars.PROJECT_ID }}"
+          echo "CONT_REGISTRY_NAME: ${{ vars.CONT_REGISTRY_NAME }}"
+          echo "REPOSITORY: ${{ vars.CONT_REPOSITORY_NAME }}"
+          echo "IMAGE_NAME: ${{ vars.CONT_IMAGE_NAME }}"
+          echo "REGION: ${{ vars.REGION }}"
+          echo "USE_VERTEXAI: ${{ vars.USE_VERTEXAI }}"
+
+      - name: Google Auth
+        uses: "google-github-actions/auth@v1"
+        with:
+          credentials_json: "${{ secrets.ISW_SA }}"
+
+      - name: Set up Cloud SDK
+        uses: "google-github-actions/setup-gcloud@v1"
+
+      - name: Install dependencies and Run Tests
+        run: |
+          pip install pytest pytest-cov
+          pip install -r cr-aida/requirements.txt
+          pytest
+
+      - name: Trigger Cloud Build
+        run: |
+          SUBS="_PROJECT_ID=${{ vars.PROJECT_ID }}"
+          SUBS="${SUBS},_CONT_REGISTRY_NAME=${{ vars.CONT_REGISTRY_NAME }}"
+          SUBS="${SUBS},_CONT_REPOSITORY_NAME=${{ vars.CONT_REPOSITORY_NAME }}"
+          SUBS="${SUBS},_CONT_IMAGE_NAME=${{ vars.CONT_IMAGE_NAME }}"
+          SUBS="${SUBS},_REGION=${{ vars.REGION }}"
+          SUBS="${SUBS},_USE_VERTEXAI=${{ vars.USE_VERTEXAI }}"
+          SUBS="${SUBS},_SERVICE_ACCOUNT=${{ secrets.SERVICE_ACCOUNT_EMAIL }}"
+
+          gcloud builds submit --project=${{ vars.PROJECT_ID }} \
+            --substitutions="${SUBS}" \
+            --config=cloudbuild.yaml .

@@ -1,0 +1,49 @@
+steps:
+  # Configurar Docker
+  - name: "gcr.io/cloud-builders/gcloud"
+    args: ["auth", "configure-docker", "${_CONT_REGISTRY_NAME}"]
+
+  # Build
+  - name: "gcr.io/cloud-builders/docker"
+    dir: "cr-aida"
+    args:
+      [
+        "build",
+        "-t",
+        "${_CONT_REGISTRY_NAME}/${_PROJECT_ID}/${_CONT_REPOSITORY_NAME}/${_CONT_IMAGE_NAME}:latest",
+        "--cache-from",
+        "${_CONT_REGISTRY_NAME}/${_PROJECT_ID}/${_CONT_REPOSITORY_NAME}/${_CONT_IMAGE_NAME}:latest",
+        ".",
+      ]
+
+  # Push
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      [
+        "push",
+        "${_CONT_REGISTRY_NAME}/${_PROJECT_ID}/${_CONT_REPOSITORY_NAME}/${_CONT_IMAGE_NAME}:latest",
+      ]
+
+  # Deploy
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - "run"
+      - "deploy"
+      - "${_CONT_IMAGE_NAME}"
+
+      - "--image"
+      - "${_CONT_REGISTRY_NAME}/${_PROJECT_ID}/${_CONT_REPOSITORY_NAME}/${_CONT_IMAGE_NAME}:latest"
+
+      - "--region"
+      - "${_REGION}"
+
+      - "--allow-unauthenticated"
+      
+      - "--service-account"
+      - "${_SERVICE_ACCOUNT}"
+
+      - "--set-env-vars=GOOGLE_GENAI_USE_VERTEXAI=${_USE_VERTEXAI},GOOGLE_CLOUD_PROJECT=${_PROJECT_ID}"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
