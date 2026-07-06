@@ -1,1 +1,37 @@
+# Entornos virtuales y dependencias
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Variables de entorno y secretos
 .env
+*.pem
+credentials.json
+ISW_SA.json
+
+# Caches y herramientas de Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Archivos dummy / temporales del sistema
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# Carpetas de builds
+build/
+dist/
+*.egg-info/
+
+# Logs
+*.log
